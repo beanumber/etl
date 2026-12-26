@@ -148,6 +148,11 @@ find_schema <- function(obj, schema_name = "init",
   sql <- file.path("sql", paste0(schema_name, ".", ext))
   file <- system.file(sql, package = pkg, mustWork = FALSE)
   if (!file.exists(file)) {
+    # During unit tests (e.g., devtools/testthat), extension packages are loaded
+    # from source where schemas live under inst/sql rather than sql.
+    file <- base::system.file("inst", sql, package = pkg, mustWork = FALSE)
+  }
+  if (!file.exists(file)) {
     message("Could not find schema initialization script")
     return(NULL)
   }
