@@ -153,3 +153,25 @@ test_that("dbRunScript works", {
   }
 })
 
+test_that("find_schema finds schemas under inst/sql in source packages", {
+  tmp_lib <- tempfile("extlib_")
+  pkg_dir <- file.path(tmp_lib, "extpkg")
+  dir.create(file.path(pkg_dir, "inst", "sql"), recursive = TRUE)
+  writeLines(c("Package: extpkg", "Version: 0.1.0"), file.path(pkg_dir, "DESCRIPTION"))
+  writeLines("CREATE TABLE t (id INTEGER);", file.path(pkg_dir, "inst", "sql", "init.sqlite"))
+
+  old_lib <- .libPaths()
+  on.exit({
+    .libPaths(old_lib)
+    unlink(tmp_lib, recursive = TRUE)
+  }, add = TRUE)
+  .libPaths(c(tmp_lib, old_lib))
+
+  cars <- etl("mtcars")
+  on.exit(DBI::dbDisconnect(cars$con), add = TRUE)
+
+  schema_path <- find_schema(cars, pkg = "extpkg")
+  expect_false(is.null(schema_path))
+  expect_true(file.exists(schema_path))
+  expect_null(find_schema(cars, schema_name = "missing_schema", pkg = "extpkg"))
+})
